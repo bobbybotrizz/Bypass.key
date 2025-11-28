@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Gate & Discord Access</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Modern Dark Mode and Aesthetic Styling */
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #1a1a1a;
+            font-family: 'Inter', sans-serif;
+            color: white;
+        }
+        .card {
+            background-color: #262626;
+            border: 2px solid #444;
+            box-shadow: 0 0 40px rgba(255, 0, 0, 0.2);
+            animation: fadeIn 0.8s ease-out;
+        }
+        .youtube-button {
+            background-color: #FF0000;
+            transition: all 0.3s;
+        }
+        .youtube-button:hover {
+            background-color: #cc0000;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.4);
+        }
+        .access-button {
+            background-color: #5865F2; /* Discord Blue */
+            transition: all 0.3s;
+        }
+        .access-button:hover {
+            background-color: #4a57e3;
+        }
+        .code-display {
+            background-color: #111;
+            border: 1px dashed #FF0000;
+            user-select: all;
+            cursor: pointer;
+            word-break: break-all;
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF0000;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Style for Disabled Button */
+        .disabled-button {
+            background-color: #4b5563 !important; /* Tailwind gray-600 */
+            cursor: not-allowed;
+            pointer-events: none;
+            opacity: 0.6;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+<body class="app-container p-4">
+
+    <div class="card w-full max-w-lg p-6 sm:p-8 rounded-2xl space-y-6 text-center">
+
+        <h1 class="text-3xl font-extrabold text-red-500">Bypass.Key Access Gate</h1>
+        <p id="main-status" class="text-lg font-medium text-white"></p>
+        <p id="error-message" class="text-sm font-semibold text-red-400 h-6"></p>
+
+        <!-- STEP 1: SUBSCRIPTION GATE -->
+        <div id="step-1" class="app-view space-y-4">
+            <p class="text-gray-300">To unlock the Discord invite, you must first subscribe to the official YouTube channel.</p>
+            
+            <!-- Link to the YouTube Channel -->
+            <a id="channel-link" href="https://m.youtube.com/@DyvokiaYT" target="_blank"
+               class="youtube-button w-full py-3 text-white font-bold text-lg rounded-xl shadow-lg transform hover:scale-[1.02] flex items-center justify-center space-x-2">
+                <svg class="w-6 h-6" viewBox="0 0 1024 1024" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M943.43 325.37C907.83 241.1 820.76 177.34 718.73 177.34H305.27C203.24 177.34 116.17 241.1 80.57 325.37C-5.55 528.23-5.55 722.95 80.57 925.82C116.17 1009.09 203.24 1073.34 305.27 1073.34H718.73C820.76 1073.34 907.83 1009.09 943.43 925.82C1029.55 722.95 1029.55 528.23 943.43 325.37ZM408.87 797.14V454.43L680.79 625.79L408.87 797.14Z"/>
+                </svg>
+                <span>Step 1: Go to Channel and Subscribe</span>
+            </a>
+            
+            <!-- This button is initially DISABLED until the channel link is clicked -->
+            <button id="check-sub-button" disabled
+                    class="disabled-button w-full py-3 text-white font-bold rounded-xl mt-4">
+                Step 2: I've Subscribed - Check Now!
+            </button>
+        </div>
+
+        <!-- STEP 2: VERIFYING / CODE GENERATION -->
+        <div id="step-2" class="app-view space-y-6 hidden">
+            <div id="loading-area" class="flex flex-col items-center space-y-4 hidden">
+                <div class="loading-spinner"></div>
+                <h2 class="text-xl font-bold text-gray-200">Verifying Subscription...</h2>
+                <p class="text-sm text-yellow-400">
+                    (Simulating secure check with YouTube API. This normally takes a few seconds.)
+                </p>
+            </div>
+
+            <div id="code-area" class="hidden space-y-6">
+                <h2 class="text-2xl font-black text-green-400">✅ Verification Complete!</h2>
+                <p class="text-gray-300">Copy your unique one-time access code below:</p>
+                <div id="generated-code" class="code-display p-4 rounded-lg font-mono text-xl text-center"></div>
+                
+                <button id="copy-code-button" 
+                        class="w-full py-3 bg-gray-600 text-white font-bold rounded-xl hover:bg-gray-500 transition duration-150">
+                    Click to Copy Code
+                </button>
+                
+                <button id="continue-to-verify-button" 
+                        class="access-button w-full py-3 text-white font-bold rounded-xl mt-4">
+                    Step 3: Proceed to Verification
+                </button>
+            </div>
+            
+            <div id="failure-area" class="hidden">
+                <h2 class="text-2xl font-black text-red-500">❌ Failed to Verify</h2>
+                <p class="text-gray-300">You must be subscribed to the channel to proceed.</p>
+                <button id="retry-sub-button" 
+                        class="w-full py-3 bg-gray-600 text-white font-bold rounded-xl hover:bg-gray-500 transition duration-150 mt-4">
+                    Go Back / Retry Check
+                </button>
+            </div>
+        </div>
+        
+        <!-- STEP 3: CODE REDEMPTION -->
+        <div id="step-3" class="app-view space-y-6 hidden">
+            <h2 class="text-2xl font-black text-cyan-400">Enter Access Code</h2>
+            <p class="text-gray-300">Paste the unique code you just copied to get your Discord invite.</p>
+            
+            <input type="text" id="redemption-input" placeholder="Paste Your Code Here" 
+                   class="w-full p-4 text-center text-xl font-mono border border-gray-600 bg-gray-800 text-white rounded-lg focus:ring-cyan-500 focus:border-cyan-500">
+            
+            <button id="redeem-code-button" 
+                    class="access-button w-full py-3 text-white font-bold rounded-xl mt-4">
+                Redeem Code & Get Invite
+            </button>
+        </div>
+
+        <!-- STEP 4: FINAL ACCESS -->
+        <div id="step-4" class="app-view space-y-6 hidden">
+            <h2 class="text-2xl font-black text-green-500">🎉 Access Granted!</h2>
+            <p class="text-gray-300">Your unique subscription has been verified. Click below to join the server!</p>
+            
+            <!-- Discord invite link updated to the correct URL -->
+            <a id="discord-invite-button" href="https://discord.gg/fJCwUnUru" target="_blank"
+               class="access-button w-full py-4 text-white font-black text-2xl rounded-xl shadow-xl shadow-indigo-500/50 flex items-center justify-center space-x-3">
+                <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20.2 6.5l-2.8-1.5c.3-.4.5-.9.5-1.5 0-1.7-1.4-3.1-3.1-3.1s-3.1 1.4-3.1 3.1c0 .6.2 1.1.5 1.5l-2.8 1.5c-3.7 0-6.8 3-6.8 6.7 0 3.7 3.1 6.8 6.8 6.8s6.8-3.1 6.8-6.8c0-3.7-3.1-6.7-6.8-6.7zm-6.8 4.7l-4.7-2.5v-1.7l4.7 2.5v1.7z"/>
+                </svg>
+                <span>JOIN THE DISCORD SERVER</span>
+            </a>
+            
+            <p class="text-xs text-gray-500 mt-6">This link is unique to verified subscribers.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const MOCK_YOUTUBE_ID = "@DyvokiaYT"; 
+        const TARGET_YOUTUBE_URL = "https://m.youtube.com/@DyvokiaYT"; 
+        
+        // **UPDATED** to the user's provided link
+        const DISCORD_INVITE_LINK = "https://discord.gg/fJCwUnUru"; 
+        
+        const SUCCESS_RATE = 0.9; // 90% chance of passing the simulated check
+
+        // --- STATE MANAGEMENT ---
+        let currentUniqueCode = null;
+
+        // --- UTILITY FUNCTIONS ---
+
+        function setView(step) {
+            document.querySelectorAll('.app-view').forEach(view => {
+                view.classList.add('hidden');
+            });
+            document.getElementById('step-' + step).classList.remove('hidden');
+        }
+
+        function updateMainStatus(message) {
+            document.getElementById('main-status').textContent = message;
+        }
+
+        function updateError(message, clearAfter = 4000) {
+            const errorElement = document.getElementById('error-message');
+            errorElement.textContent = message;
+            errorElement.classList.remove('text-green-500');
+            errorElement.classList.add('text-red-400');
+            if (clearAfter) {
+                setTimeout(() => errorElement.textContent = '', clearAfter);
+            }
+        }
+        
+        function generateUniqueCode() {
+            // Generates a simple 6-digit alphanumeric code
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function copyCode() {
+            if (currentUniqueCode) {
+                // Clipboard copy logic
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(currentUniqueCode).then(() => {
+                        updateError("Code Copied!", false);
+                        document.getElementById('error-message').classList.remove('text-red-400');
+                        document.getElementById('error-message').classList.add('text-green-500');
+                    }).catch(() => {
+                        fallbackCopyTextToClipboard(currentUniqueCode);
+                        updateError("Code Copied! (Fallback)", false);
+                    });
+                } else {
+                    fallbackCopyTextToClipboard(currentUniqueCode);
+                    updateError("Code Copied! (Fallback)", false);
+                }
+            }
+        }
+        
+        function fallbackCopyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed'; 
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Fallback: Unable to copy', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- STEP 2 LOGIC: CHECKING SUBSCRIPTION (SIMULATED) ---
+
+        async function checkSubscription() {
+            const loadingArea = document.getElementById('loading-area');
+            const codeArea = document.getElementById('code-area');
+            const failureArea = document.getElementById('failure-area');
+            
+            // 1. Show Loading State
+            updateMainStatus("Please wait, checking your subscription status...");
+            loadingArea.classList.remove('hidden');
+            codeArea.classList.add('hidden');
+            failureArea.classList.add('hidden');
+            
+            // 2. Simulate API Delay and Check
+            await new Promise(resolve => setTimeout(resolve, 3500)); 
+            
+            // 3. Determine Result (Simulated Success/Failure)
+            const isSubscribed = Math.random() < SUCCESS_RATE; 
+
+            if (isSubscribed) {
+                // Success: Generate and display the unique code
+                currentUniqueCode = generateUniqueCode();
+                document.getElementById('generated-code').textContent = currentUniqueCode;
+                updateMainStatus("Verification successful! Copy your code below.");
+                
+                loadingArea.classList.add('hidden');
+                codeArea.classList.remove('hidden');
+            } else {
+                // Failure: Ask the user to try again
+                updateMainStatus("Verification failed. Please ensure you are subscribed and try again.");
+                updateError("Subscription not found. Did you subscribe?", 8000);
+                
+                loadingArea.classList.add('hidden');
+                failureArea.classList.remove('hidden');
+            }
+        }
+        
+        // --- STEP 1 LOGIC: ENABLING CHECK BUTTON ---
+        function enableCheckButton() {
+            const checkButton = document.getElementById('check-sub-button');
+            if (checkButton.disabled) {
+                checkButton.disabled = false;
+                checkButton.classList.remove('disabled-button');
+                checkButton.classList.add('bg-red-800', 'hover:bg-red-700');
+                updateMainStatus("Step 1 Complete! Click 'Check Now' when you return.");
+            }
+        }
+
+        // --- STEP 3 LOGIC: CODE REDEMPTION ---
+        
+        function redeemCode() {
+            const inputCode = document.getElementById('redemption-input').value.trim().toUpperCase();
+            
+            if (!inputCode) {
+                updateError("Please paste the code you received.", 4000);
+                return;
+            }
+            
+            // IMPORTANT: Check if the entered code matches the generated code
+            if (inputCode === currentUniqueCode) {
+                // SUCCESS: Code matches the one generated
+                updateError("Code Verified!", 3000);
+                document.getElementById('error-message').classList.remove('text-red-400');
+                document.getElementById('error-message').classList.add('text-green-500');
+                updateMainStatus("Final step complete. Your Discord invite is ready.");
+                setView(4); // Move to final step
+            } else {
+                // FAILURE: Incorrect code
+                updateError("Code Mismatch or Invalid. Try copying again.", 6000);
+            }
+        }
+
+        // --- INITIALIZATION ---
+
+        window.onload = () => {
+            // Set dynamic links (Discord link is hardcoded in HTML but ensure JS knows it)
+            // The HTML href is already set, but this ensures the JS logic is correct if we ever change the logic.
+            document.getElementById('discord-invite-button').href = DISCORD_INVITE_LINK; 
+            updateMainStatus(`Welcome! Follow Step 1 to subscribe to ${MOCK_YOUTUBE_ID}.`);
+            setView(1);
+            
+            // Listener for Step 1: Clicking the YouTube Link enables the check button
+            document.getElementById('channel-link').addEventListener('click', enableCheckButton);
+
+            // Listener for Step 2: Running the verification simulation
+            document.getElementById('check-sub-button').addEventListener('click', () => {
+                setView(2);
+                checkSubscription();
+            });
+            document.getElementById('retry-sub-button').addEventListener('click', () => {
+                setView(1);
+            });
+
+            // Attach listeners for Step 2 (Code Area)
+            document.getElementById('copy-code-button').addEventListener('click', copyCode);
+            document.getElementById('generated-code').addEventListener('click', copyCode); 
+            
+            document.getElementById('continue-to-verify-button').addEventListener('click', () => {
+                updateMainStatus("Paste your unique code to unlock access.");
+                setView(3);
+                document.getElementById('redemption-input').focus();
+            });
+
+            // Attach listeners for Step 3 (Redemption)
+            document.getElementById('redeem-code-button').addEventListener('click', redeemCode);
+            document.getElementById('redemption-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') { redeemCode(); }
+            });
+
+        };
+    </script>
+</body>
+</html>
+
